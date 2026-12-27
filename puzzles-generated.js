@@ -211,11 +211,16 @@ var EXTRA_PUZZLES = [
     "name": "Wyatt",
     "pron": "He",
     "color": "#8ec5f2",
-    "clue": "He was <b>beside the card table</b>.",
+    "clue": "He was <b>beside the cell bars</b> and exactly <b>one column stage left</b> of Doc.",
     "tests": [
      {
       "t": "beside",
-      "kind": "cards"
+      "kind": "bars"
+     },
+     {
+      "t": "colOffset",
+      "of": "doc",
+      "d": 1
      }
     ]
    },
@@ -224,11 +229,14 @@ var EXTRA_PUZZLES = [
     "name": "Cal",
     "pron": "He",
     "color": "#b8e08a",
-    "clue": "He was <b>beside the cactus</b>.",
+    "clue": "He was <b>sitting down</b> and <b>closer to the audience</b> than Doc.",
     "tests": [
      {
-      "t": "beside",
-      "kind": "cactus"
+      "t": "sitting"
+     },
+     {
+      "t": "downstageOf",
+      "of": "doc"
      }
     ]
    },
@@ -237,11 +245,11 @@ var EXTRA_PUZZLES = [
     "name": "Belle",
     "pron": "She",
     "color": "#f29e8e",
-    "clue": "She was on <b>Main Street</b>.",
+    "clue": "She was <b>beside the piano</b>.",
     "tests": [
      {
-      "t": "inScene",
-      "scene": "M"
+      "t": "beside",
+      "kind": "piano"
      }
     ]
    },
@@ -250,11 +258,11 @@ var EXTRA_PUZZLES = [
     "name": "Doc",
     "pron": "He",
     "color": "#c9a6f2",
-    "clue": "He was in the <b>Bank</b>.",
+    "clue": "He was <b>beside the cactus</b>.",
     "tests": [
      {
-      "t": "inScene",
-      "scene": "B"
+      "t": "beside",
+      "kind": "cactus"
      }
     ]
    },
@@ -485,11 +493,16 @@ var EXTRA_PUZZLES = [
     "name": "Wyatt",
     "pron": "He",
     "color": "#8ec5f2",
-    "clue": "He was on <b>Main Street</b>.",
+    "clue": "He was <b>beside the barrel</b> and exactly <b>one column stage left</b> of Cal.",
     "tests": [
      {
-      "t": "inScene",
-      "scene": "M"
+      "t": "beside",
+      "kind": "barrel"
+     },
+     {
+      "t": "colOffset",
+      "of": "cal",
+      "d": 1
      }
     ]
    },
@@ -498,11 +511,11 @@ var EXTRA_PUZZLES = [
     "name": "Cal",
     "pron": "He",
     "color": "#b8e08a",
-    "clue": "He was <b>alone</b> in his scene.",
+    "clue": "He was <b>beside the cot</b>.",
     "tests": [
      {
-      "t": "sceneCount",
-      "n": 1
+      "t": "beside",
+      "kind": "cot"
      }
     ]
    },
@@ -511,14 +524,11 @@ var EXTRA_PUZZLES = [
     "name": "Belle",
     "pron": "She",
     "color": "#f29e8e",
-    "clue": "She was <b>sitting down</b> and in the <b>General Store</b>.",
+    "clue": "She was <b>beside the stool</b>.",
     "tests": [
      {
-      "t": "sitting"
-     },
-     {
-      "t": "inScene",
-      "scene": "G"
+      "t": "beside",
+      "kind": "stool"
      }
     ]
    },
@@ -527,12 +537,11 @@ var EXTRA_PUZZLES = [
     "name": "Doc",
     "pron": "He",
     "color": "#c9a6f2",
-    "clue": "He was exactly <b>one column stage left</b> of Rose.",
+    "clue": "He was in the <b>General Store</b>.",
     "tests": [
      {
-      "t": "colOffset",
-      "of": "rose",
-      "d": 1
+      "t": "inScene",
+      "scene": "G"
      }
     ]
    },
@@ -763,12 +772,11 @@ var EXTRA_PUZZLES = [
     "name": "Wyatt",
     "pron": "He",
     "color": "#8ec5f2",
-    "clue": "He was exactly <b>one column stage left</b> of Rose.",
+    "clue": "He was <b>beside the crate</b>.",
     "tests": [
      {
-      "t": "colOffset",
-      "of": "rose",
-      "d": 1
+      "t": "beside",
+      "kind": "crate"
      }
     ]
    },
@@ -777,11 +785,11 @@ var EXTRA_PUZZLES = [
     "name": "Cal",
     "pron": "He",
     "color": "#b8e08a",
-    "clue": "He was <b>beside the stool</b>.",
+    "clue": "He was <b>beside the cactus</b>.",
     "tests": [
      {
       "t": "beside",
-      "kind": "stool"
+      "kind": "cactus"
      }
     ]
    },
@@ -790,12 +798,11 @@ var EXTRA_PUZZLES = [
     "name": "Belle",
     "pron": "She",
     "color": "#f29e8e",
-    "clue": "She was exactly <b>one column stage right</b> of Cal.",
+    "clue": "She was <b>further upstage</b> than Doc.",
     "tests": [
      {
-      "t": "colOffset",
-      "of": "cal",
-      "d": -1
+      "t": "upstageOf",
+      "of": "doc"
      }
     ]
    },
@@ -804,11 +811,14 @@ var EXTRA_PUZZLES = [
     "name": "Doc",
     "pron": "He",
     "color": "#c9a6f2",
-    "clue": "He was <b>beside the card table</b>.",
+    "clue": "He was <b>sitting down</b> and in the <b>Saloon</b>.",
     "tests": [
      {
-      "t": "beside",
-      "kind": "cards"
+      "t": "sitting"
+     },
+     {
+      "t": "inScene",
+      "scene": "S"
      }
     ]
    },
@@ -1039,12 +1049,11 @@ var EXTRA_PUZZLES = [
     "name": "Wyatt",
     "pron": "He",
     "color": "#8ec5f2",
-    "clue": "He was exactly <b>one column stage left</b> of Doc.",
+    "clue": "He was <b>beside the cactus</b>.",
     "tests": [
      {
-      "t": "colOffset",
-      "of": "doc",
-      "d": 1
+      "t": "beside",
+      "kind": "cactus"
      }
     ]
    },
@@ -1053,11 +1062,11 @@ var EXTRA_PUZZLES = [
     "name": "Cal",
     "pron": "He",
     "color": "#b8e08a",
-    "clue": "He was <b>further upstage</b> than Rose.",
+    "clue": "He was <b>beside the card table</b>.",
     "tests": [
      {
-      "t": "upstageOf",
-      "of": "rose"
+      "t": "beside",
+      "kind": "cards"
      }
     ]
    },
@@ -1066,10 +1075,16 @@ var EXTRA_PUZZLES = [
     "name": "Belle",
     "pron": "She",
     "color": "#f29e8e",
-    "clue": "She was <b>sitting down</b>.",
+    "clue": "She was in the <b>Bank</b> and exactly <b>one column stage left</b> of Wyatt.",
     "tests": [
      {
-      "t": "sitting"
+      "t": "inScene",
+      "scene": "B"
+     },
+     {
+      "t": "colOffset",
+      "of": "wyatt",
+      "d": 1
      }
     ]
    },
@@ -1078,11 +1093,11 @@ var EXTRA_PUZZLES = [
     "name": "Doc",
     "pron": "He",
     "color": "#c9a6f2",
-    "clue": "He was <b>beside the crate</b>.",
+    "clue": "He was in the <b>Jail</b>.",
     "tests": [
      {
-      "t": "beside",
-      "kind": "crate"
+      "t": "inScene",
+      "scene": "J"
      }
     ]
    },
@@ -1313,12 +1328,11 @@ var EXTRA_PUZZLES = [
     "name": "Wyatt",
     "pron": "He",
     "color": "#8ec5f2",
-    "clue": "He was exactly <b>one column stage left</b> of Rose.",
+    "clue": "He was on <b>Main Street</b>.",
     "tests": [
      {
-      "t": "colOffset",
-      "of": "rose",
-      "d": 1
+      "t": "inScene",
+      "scene": "M"
      }
     ]
    },
@@ -1327,15 +1341,16 @@ var EXTRA_PUZZLES = [
     "name": "Cal",
     "pron": "He",
     "color": "#b8e08a",
-    "clue": "He was in the <b>Jail</b> and <b>closer to the audience</b> than Doc.",
+    "clue": "He was <b>beside the horse</b> and exactly <b>one column stage right</b> of Doc.",
     "tests": [
      {
-      "t": "downstageOf",
-      "of": "doc"
+      "t": "beside",
+      "kind": "horse"
      },
      {
-      "t": "inScene",
-      "scene": "J"
+      "t": "colOffset",
+      "of": "doc",
+      "d": -1
      }
     ]
    },
@@ -1344,11 +1359,16 @@ var EXTRA_PUZZLES = [
     "name": "Belle",
     "pron": "She",
     "color": "#f29e8e",
-    "clue": "She was <b>beside the rocker</b>.",
+    "clue": "She was <b>beside the cell bars</b> and exactly <b>one column stage left</b> of Wyatt.",
     "tests": [
      {
       "t": "beside",
-      "kind": "rocker"
+      "kind": "bars"
+     },
+     {
+      "t": "colOffset",
+      "of": "wyatt",
+      "d": 1
      }
     ]
    },
@@ -1357,11 +1377,14 @@ var EXTRA_PUZZLES = [
     "name": "Doc",
     "pron": "He",
     "color": "#c9a6f2",
-    "clue": "He was <b>further upstage</b> than Rose.",
+    "clue": "He was <b>sitting down</b> and in the <b>General Store</b>.",
     "tests": [
      {
-      "t": "upstageOf",
-      "of": "rose"
+      "t": "sitting"
+     },
+     {
+      "t": "inScene",
+      "scene": "G"
      }
     ]
    },
@@ -1592,12 +1615,11 @@ var EXTRA_PUZZLES = [
     "name": "Wyatt",
     "pron": "He",
     "color": "#8ec5f2",
-    "clue": "He was exactly <b>one column stage right</b> of Cal.",
+    "clue": "He was <b>beside the safe</b>.",
     "tests": [
      {
-      "t": "colOffset",
-      "of": "cal",
-      "d": -1
+      "t": "beside",
+      "kind": "safe"
      }
     ]
    },
@@ -1606,19 +1628,7 @@ var EXTRA_PUZZLES = [
     "name": "Cal",
     "pron": "He",
     "color": "#b8e08a",
-    "clue": "He was <b>sitting down</b>.",
-    "tests": [
-     {
-      "t": "sitting"
-     }
-    ]
-   },
-   {
-    "id": "belle",
-    "name": "Belle",
-    "pron": "She",
-    "color": "#f29e8e",
-    "clue": "She was <b>beside the cactus</b>.",
+    "clue": "He was <b>beside the cactus</b>.",
     "tests": [
      {
       "t": "beside",
@@ -1627,15 +1637,28 @@ var EXTRA_PUZZLES = [
     ]
    },
    {
-    "id": "doc",
-    "name": "Doc",
-    "pron": "He",
-    "color": "#c9a6f2",
-    "clue": "He was <b>beside the card table</b>.",
+    "id": "belle",
+    "name": "Belle",
+    "pron": "She",
+    "color": "#f29e8e",
+    "clue": "She was <b>beside the card table</b>.",
     "tests": [
      {
       "t": "beside",
       "kind": "cards"
+     }
+    ]
+   },
+   {
+    "id": "doc",
+    "name": "Doc",
+    "pron": "He",
+    "color": "#c9a6f2",
+    "clue": "He was <b>alone</b> in his scene.",
+    "tests": [
+     {
+      "t": "sceneCount",
+      "n": 1
      }
     ]
    },
@@ -1866,11 +1889,12 @@ var EXTRA_PUZZLES = [
     "name": "Wyatt",
     "pron": "He",
     "color": "#8ec5f2",
-    "clue": "He was <b>beside the stool</b>.",
+    "clue": "He was exactly <b>one column stage left</b> of Doc.",
     "tests": [
      {
-      "t": "beside",
-      "kind": "stool"
+      "t": "colOffset",
+      "of": "doc",
+      "d": 1
      }
     ]
    },
@@ -1879,11 +1903,11 @@ var EXTRA_PUZZLES = [
     "name": "Cal",
     "pron": "He",
     "color": "#b8e08a",
-    "clue": "He was <b>closer to the audience</b> than Rose.",
+    "clue": "He was in the <b>same scene</b> as Belle.",
     "tests": [
      {
-      "t": "downstageOf",
-      "of": "rose"
+      "t": "sameScene",
+      "of": "belle"
      }
     ]
    },
@@ -1892,11 +1916,16 @@ var EXTRA_PUZZLES = [
     "name": "Belle",
     "pron": "She",
     "color": "#f29e8e",
-    "clue": "She was <b>beside the stool</b>.",
+    "clue": "She was <b>beside the rocker</b> and exactly <b>one column stage right</b> of Cal.",
     "tests": [
      {
+      "t": "colOffset",
+      "of": "cal",
+      "d": -1
+     },
+     {
       "t": "beside",
-      "kind": "stool"
+      "kind": "rocker"
      }
     ]
    },
@@ -1905,12 +1934,11 @@ var EXTRA_PUZZLES = [
     "name": "Doc",
     "pron": "He",
     "color": "#c9a6f2",
-    "clue": "He was exactly <b>one column stage right</b> of Belle.",
+    "clue": "He was <b>beside the horse</b>.",
     "tests": [
      {
-      "t": "colOffset",
-      "of": "belle",
-      "d": -1
+      "t": "beside",
+      "kind": "horse"
      }
     ]
    },
@@ -2141,12 +2169,11 @@ var EXTRA_PUZZLES = [
     "name": "Wyatt",
     "pron": "He",
     "color": "#8ec5f2",
-    "clue": "He was exactly <b>one column stage left</b> of Doc.",
+    "clue": "He was <b>beside the safe</b>.",
     "tests": [
      {
-      "t": "colOffset",
-      "of": "doc",
-      "d": 1
+      "t": "beside",
+      "kind": "safe"
      }
     ]
    },
@@ -2155,11 +2182,11 @@ var EXTRA_PUZZLES = [
     "name": "Cal",
     "pron": "He",
     "color": "#b8e08a",
-    "clue": "He was <b>beside the rocker</b>.",
+    "clue": "He was <b>beside the card table</b>.",
     "tests": [
      {
       "t": "beside",
-      "kind": "rocker"
+      "kind": "cards"
      }
     ]
    },
@@ -2168,11 +2195,12 @@ var EXTRA_PUZZLES = [
     "name": "Belle",
     "pron": "She",
     "color": "#f29e8e",
-    "clue": "She was <b>beside the cell bars</b>.",
+    "clue": "She was exactly <b>one column stage right</b> of Rose.",
     "tests": [
      {
-      "t": "beside",
-      "kind": "bars"
+      "t": "colOffset",
+      "of": "rose",
+      "d": -1
      }
     ]
    },
@@ -2416,12 +2444,15 @@ var EXTRA_PUZZLES = [
     "name": "Wyatt",
     "pron": "He",
     "color": "#8ec5f2",
-    "clue": "He was exactly <b>one column stage right</b> of Cal.",
+    "clue": "He was <b>beside the cactus</b> and <b>further upstage</b> than Cal.",
     "tests": [
      {
-      "t": "colOffset",
-      "of": "cal",
-      "d": -1
+      "t": "upstageOf",
+      "of": "cal"
+     },
+     {
+      "t": "beside",
+      "kind": "cactus"
      }
     ]
    },
@@ -2430,11 +2461,10 @@ var EXTRA_PUZZLES = [
     "name": "Cal",
     "pron": "He",
     "color": "#b8e08a",
-    "clue": "He was <b>alone</b> in his scene.",
+    "clue": "He was <b>sitting down</b>.",
     "tests": [
      {
-      "t": "sceneCount",
-      "n": 1
+      "t": "sitting"
      }
     ]
    },
@@ -2443,11 +2473,11 @@ var EXTRA_PUZZLES = [
     "name": "Belle",
     "pron": "She",
     "color": "#f29e8e",
-    "clue": "She was <b>beside the card table</b>.",
+    "clue": "She was <b>alone</b> in her scene.",
     "tests": [
      {
-      "t": "beside",
-      "kind": "cards"
+      "t": "sceneCount",
+      "n": 1
      }
     ]
    },
@@ -2456,11 +2486,12 @@ var EXTRA_PUZZLES = [
     "name": "Doc",
     "pron": "He",
     "color": "#c9a6f2",
-    "clue": "He was <b>beside the piano</b>.",
+    "clue": "He was exactly <b>one column stage left</b> of Wyatt.",
     "tests": [
      {
-      "t": "beside",
-      "kind": "piano"
+      "t": "colOffset",
+      "of": "wyatt",
+      "d": 1
      }
     ]
    },
@@ -2484,7 +2515,7 @@ var EXTRA_PUZZLES = [
   "id": "high-noon-take-10",
   "title": "High Noon: Take 10",
   "genre": "Western",
-  "level": "Medium",
+  "level": "Hard",
   "generated": true,
   "size": 5,
   "sceneMap": [
@@ -2691,11 +2722,11 @@ var EXTRA_PUZZLES = [
     "name": "Wyatt",
     "pron": "He",
     "color": "#8ec5f2",
-    "clue": "He was <b>beside the safe</b>.",
+    "clue": "He was <b>beside the cactus</b>.",
     "tests": [
      {
       "t": "beside",
-      "kind": "safe"
+      "kind": "cactus"
      }
     ]
    },
@@ -2704,12 +2735,10 @@ var EXTRA_PUZZLES = [
     "name": "Cal",
     "pron": "He",
     "color": "#b8e08a",
-    "clue": "He was exactly <b>one column stage left</b> of Rose.",
+    "clue": "He was <b>sitting down</b>.",
     "tests": [
      {
-      "t": "colOffset",
-      "of": "rose",
-      "d": 1
+      "t": "sitting"
      }
     ]
    },
@@ -2718,11 +2747,16 @@ var EXTRA_PUZZLES = [
     "name": "Belle",
     "pron": "She",
     "color": "#f29e8e",
-    "clue": "She was <b>beside the stool</b>.",
+    "clue": "She was exactly <b>one column stage left</b> of Rose and <b>alone</b> in her scene.",
     "tests": [
      {
-      "t": "beside",
-      "kind": "stool"
+      "t": "sceneCount",
+      "n": 1
+     },
+     {
+      "t": "colOffset",
+      "of": "rose",
+      "d": 1
      }
     ]
    },
@@ -2731,11 +2765,11 @@ var EXTRA_PUZZLES = [
     "name": "Doc",
     "pron": "He",
     "color": "#c9a6f2",
-    "clue": "He was <b>further upstage</b> than Cal.",
+    "clue": "He was <b>closer to the audience</b> than Rose.",
     "tests": [
      {
-      "t": "upstageOf",
-      "of": "cal"
+      "t": "downstageOf",
+      "of": "rose"
      }
     ]
    },

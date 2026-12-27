@@ -3,7 +3,7 @@
 //      node generate.js high-noon 10 1
 // It keeps the stage (scenes, scenery, cast) and invents the rest: where everyone stands,
 // and one clue per actor. Every puzzle it writes has exactly one solution, and each is
-// graded by a second solver that only uses step-by-step deductions.
+// graded Easy, Medium or Hard by solvers that work the way a person would.
 // Output: puzzles-generated.js, which index.html and verify.js both load.
 const fs = require("fs"), path = require("path"), os = require("os");
 
@@ -96,11 +96,66 @@ function buildClues(sol) {
   return true;
 }
 
-// ----- grading: can it be solved one deduction at a time? -----
-const CELLS = []; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (!core.isBlocked(r, c)) CELLS.push([r, c]);
+// ----- the beginner's way of solving: place one actor at a time, each from their own clue plus who is already placed -----
 const SOLO = ["sitting", "on", "beside", "inScene"], PAIR = ["colOffset", "upstageOf", "downstageOf", "sameScene"];
-const apart = (x, y) => x[0] !== y[0] && x[1] !== y[1];
+const CELLS = []; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (!core.isBlocked(r, c)) CELLS.push([r, c]);
 const sc = x => core.sceneOf(x[0], x[1]);
+const soloCells = tests => CELLS.filter(x => tests.filter(t => SOLO.includes(t.t)).every(t => core.evalTest(t, "_", { _: x })));
+// Squares actor `id` could take, using only: their own clue, rows and columns already used, and actors already placed.
+function openSquares(id, tests, placed) {
+  return CELLS.filter(x => {
+    for (const p of Object.values(placed)) if (p[0] === x[0] || p[1] === x[1]) return false;
+    const here = { ...placed, [id]: x };
+    for (const t of tests) {
+      if (SOLO.includes(t.t)) { if (!core.evalTest(t, id, here)) return false; }
+      else if (PAIR.includes(t.t)) { if (placed[t.of] && !core.evalTest(t, id, here)) return false; }
+      else if (t.t === "sceneCount" && t.n === 1) { if (Object.values(placed).some(p => sc(p) === sc(x))) return false; }
+    }
+    for (const b of work.actors) if (placed[b.id]) for (const t of b.tests) {       // what placed actors' clues say about this one
+      if (PAIR.includes(t.t) && t.of === id && !core.evalTest(t, b.id, here)) return false;
+      if (t.t === "sceneCount" && t.n === 1 && sc(placed[b.id]) === sc(x)) return false;
+    }
+    return true;
+  });
+}
+// True if the puzzle falls one forced placement at a time, with the Lead taking the last square.
+function fallsInOrder() {
+  const placed = {};
+  for (let moved = true; moved;) {
+    moved = false;
+    for (const a of others) if (!placed[a.id]) {
+      const open = openSquares(a.id, a.tests, placed);
+      if (open.length === 1) { placed[a.id] = open[0]; moved = true; }
+    }
+  }
+  if (others.some(a => !placed[a.id])) return false;
+  const last = openSquares(LEAD, [], placed);
+  return last.length === 1 && core.checkAll({ ...placed, [LEAD]: last[0] }).ok;
+}
+// Builds an Easy puzzle on purpose: walk the cast in a random order and give each actor the
+// lightest clue that leaves them exactly one square once the earlier actors are placed.
+function buildEasy(sol) {
+  const placed = {}; let pins = 0;
+  for (const a of others) a.tests = [];
+  for (const a of shuffle(others)) {
+    const pool = trueTests(a.id, sol).filter(t => !t.of || placed[t.of]);
+    const options = pool.map(t => [t]);
+    for (let i = 0; i < pool.length; i++) for (let j = i + 1; j < pool.length; j++)
+      if (FAMILY[pool[i].t] !== FAMILY[pool[j].t]) options.push([pool[i], pool[j]]);
+    const good = options.filter(o => openSquares(a.id, o, placed).length === 1)
+      .map(o => ({ o, pin: soloCells(o).length === 1 && o.some(t => SOLO.includes(t.t)), tier: 0 }));
+    for (const g of good) g.tier = (g.pin ? 2 : 0) + (g.o.length - 1);   // prefer clues that need the board, then short ones
+    if (!good.length) return false;
+    const best = Math.min(...good.map(g => g.tier)), top = good.filter(g => g.tier === best);
+    const choice = top[Math.floor(rnd() * top.length)];
+    if (choice.pin && ++pins > 2) return false;
+    a.tests = choice.o; placed[a.id] = sol[a.id];
+  }
+  return count() === 1 && fallsInOrder();
+}
+
+// ----- grading: can it be solved one deduction at a time? -----
+const apart = (x, y) => x[0] !== y[0] && x[1] !== y[1];
 function startCands() {
   const cand = {};
   for (const a of work.actors) cand[a.id] = CELLS.filter(x => a.tests.filter(t => SOLO.includes(t.t)).every(t => core.evalTest(t, a.id, { [a.id]: x })));
@@ -146,11 +201,14 @@ function propagate(cand) {
   return true;
 }
 const done = cand => Object.values(cand).every(l => l.length === 1);
-// Easy: plain deductions finish it. Medium: needs "suppose she stood here... no, that breaks" at least once. Hard: needs more than that.
+// Easy: actors can be placed one at a time, each from their own clue and who is already down.
+// Medium: needs pencil marks and cross-checking several clues, but no guessing.
+// Hard: needs at least one "suppose she stood here... no, that breaks".
 function grade() {
+  if (fallsInOrder()) return { level: "Easy", trials: 0 };
   const cand = startCands();
   if (!propagate(cand)) return null;
-  if (done(cand)) return { level: "Easy", trials: 0 };
+  if (done(cand)) return { level: "Medium", trials: 0 };
   let trials = 0, progress = true;
   while (progress) {
     progress = false;
@@ -160,11 +218,11 @@ function grade() {
       if (!propagate(copy)) {
         cand[id] = cand[id].filter(y => y !== x); trials++; progress = true;
         if (!propagate(cand)) return null;
-        if (done(cand)) return { level: "Medium", trials };
+        if (done(cand)) return { level: "Hard", trials };
       }
     }
   }
-  return { level: "Hard", trials };
+  return { level: "Hard", trials: trials + 99 };   // the grader gave up; treat as too hard to use
 }
 
 // ----- wording -----
@@ -192,23 +250,33 @@ function sentence(a) {
   return `${a.pron} was ${tests.map(t => phrase(t, a)).join(" and ")}.`;
 }
 
-// ----- run -----
-const wantHarder = Math.floor(WANT * 0.4), made = [], seen = new Set();
-for (let attempt = 0; attempt < 6000 && made.length < WANT; attempt++) {
+// ----- run: make a big pool, then choose a set that shows off as much of the stage as possible -----
+const LEVELS = ["Easy", "Medium", "Hard"];
+const quota = { Easy: Math.ceil(WANT * 0.6), Hard: Math.floor(WANT * 0.1) }; quota.Medium = WANT - quota.Easy - quota.Hard;
+const pool = { Easy: [], Medium: [], Hard: [] }, seen = new Set();
+for (let attempt = 0; attempt < 6000; attempt++) {
   const sol = randomSolution(); if (!sol) break;
-  if (!buildClues(sol)) continue;
-  const g = grade(); if (!g) continue;
-  // No more than one clue that names a single square outright.
-  const pins = others.filter(a => CELLS.filter(x => a.tests.filter(t => SOLO.includes(t.t)).every(t => core.evalTest(t, a.id, { [a.id]: x })) &&
-    a.tests.some(t => SOLO.includes(t.t))).length === 1).length;
-  if (pins > 1) continue;
+  const easyTry = attempt % 2 === 0;
+  if (!(easyTry ? buildEasy(sol) : buildClues(sol))) continue;
+  const g = grade(); if (!g || g.trials > 12) continue;
+  // Outside Easy, no more than one clue that names a single square outright.
+  if (!easyTry && others.filter(a => a.tests.some(t => SOLO.includes(t.t)) && soloCells(a.tests).length === 1).length > 1) continue;
   const key = JSON.stringify(sol), sig = JSON.stringify(others.map(a => a.tests));
   if (seen.has(key) || seen.has(sig)) continue;
-  const harder = made.filter(p => p.level !== "Easy").length, easy = made.length - harder;
-  if (g.level === "Easy" ? easy >= WANT - wantHarder : harder >= wantHarder) continue;
   seen.add(key); seen.add(sig);
-  made.push({ level: g.level, trials: g.trials, sol, actors: work.actors.map(a => ({ ...a, tests: a.tests.map(t => ({ ...t })), clue: sentence(a) })) });
+  const features = new Set();
+  for (const a of others) for (const t of a.tests) features.add(t.t === "beside" ? "beside:" + t.kind : t.t === "inScene" ? "scene:" + t.scene : t.t);
+  pool[g.level].push({ level: g.level, trials: g.trials, sol, features,
+    actors: work.actors.map(a => ({ ...a, tests: a.tests.map(t => ({ ...t })), clue: sentence(a) })) });
 }
+const made = [], used = new Set();
+for (const level of LEVELS) for (let k = 0; k < quota[level] && pool[level].length; k++) {
+  let best = 0, bestNew = -1;
+  pool[level].forEach((p, i) => { const fresh = [...p.features].filter(f => !used.has(f)).length; if (fresh > bestNew) { bestNew = fresh; best = i; } });
+  const [p] = pool[level].splice(best, 1);
+  p.features.forEach(f => used.add(f)); made.push(p);
+}
+const unused = KINDS.filter(k => !used.has("beside:" + k));
 made.sort((a, b) => ["Easy", "Medium", "Hard"].indexOf(a.level) - ["Easy", "Medium", "Hard"].indexOf(b.level));
 const puzzles = made.map((p, i) => ({
   id: `${STAGE.id}-take-${i + 1}`, title: `${STAGE.title}: Take ${i + 1}`, genre: STAGE.genre, level: p.level, generated: true,
@@ -222,4 +290,5 @@ made.forEach((p, i) => {
   console.log(`\nTake ${i + 1} [${p.level}${p.trials ? ", " + p.trials + " what-if step" + (p.trials > 1 ? "s" : "") : ""}]  scene-stealer: ${core.sceneStealer(p.sol)}`);
   for (const a of p.actors) console.log(`  ${a.name.padEnd(6)} r${p.sol[a.id][0] + 1} c${p.sol[a.id][1] + 1}  ${a.clue.replace(/<\/?b>/g, "")}`);
 });
+console.log(`\nPool: ${LEVELS.map(l => l + " " + (pool[l].length + made.filter(p => p.level === l).length)).join(", ")}. Scenery never mentioned: ${unused.join(", ") || "none"}`);
 console.log(`\nWrote ${puzzles.length} puzzle${puzzles.length === 1 ? "" : "s"} to puzzles-generated.js`);

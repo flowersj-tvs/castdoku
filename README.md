@@ -73,7 +73,13 @@ node generate.js high-noon 10 1
 
 The three values are the stage, how many puzzles to make, and a seed number. The same seed gives the same puzzles. The results go into `puzzles-generated.js`, which the game loads after its hand-built puzzles.
 
-Every generated puzzle has exactly one solution. Each is also graded by a second solver that works one deduction at a time: Easy means plain deductions finish it, Medium means at least one "suppose she stood here" step is needed. The grading is a rough guide and has not been tuned against real players.
+Every generated puzzle has exactly one solution. Each is also graded by solvers that work the way a person would:
+
+- **Easy:** actors can be placed one at a time, each from their own clue and whoever is already on the stage.
+- **Medium:** needs pencil marks and cross-checking several clues, but no guessing.
+- **Hard:** needs at least one "suppose she stood here" step.
+
+The generator builds a large pool, then picks a set that mentions as much of the scenery as it can. The grading is a rough guide and is still being tuned against real players.
 
 ## License
 

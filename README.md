@@ -32,7 +32,9 @@ The same list is in the game under How to play.
 
 ## Playing
 
-Open `index.html` in a browser. There is nothing to install and nothing to build.
+Play it in your browser: https://flowersj-tvs.github.io/castdoku/
+
+To run it yourself, open `index.html` in a browser. There is nothing to install and nothing to build.
 
 - Click an actor card, then click a square to pencil in a possibility.
 - Double-click a square, or press and hold it, to place the actor there.
@@ -60,6 +62,10 @@ The script reads the puzzle data and the rules straight out of `index.html`, tri
 ## Adding a puzzle
 
 Puzzles live in the `PUZZLES` list near the top of the script in `index.html`, between the `CORE-START` and `CORE-END` markers. A puzzle is a scene map, a list of scenery, and a list of actors. Each clue has two parts: the sentence the player reads, and a short list of tests the game uses to check it. Keep the two in step, then run `node verify.js`.
+
+## License
+
+The code and puzzles in this repository are released under the [MIT License](LICENSE). Murdoku and its puzzles, artwork, and name belong to their creator and are not covered by this license.
 
 ## Status
 

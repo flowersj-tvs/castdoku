@@ -63,6 +63,18 @@ The script reads the puzzle data and the rules straight out of `index.html`, tri
 
 Puzzles live in the `PUZZLES` list near the top of the script in `index.html`, between the `CORE-START` and `CORE-END` markers. A puzzle is a scene map, a list of scenery, and a list of actors. Each clue has two parts: the sentence the player reads, and a short list of tests the game uses to check it. Keep the two in step, then run `node verify.js`.
 
+## Generating puzzles
+
+`generate.js` makes new puzzles for a stage that already exists. It keeps the scenes, scenery, and cast, then invents where everyone stands and writes one clue per actor.
+
+```
+node generate.js high-noon 10 1
+```
+
+The three values are the stage, how many puzzles to make, and a seed number. The same seed gives the same puzzles. The results go into `puzzles-generated.js`, which the game loads after its hand-built puzzles.
+
+Every generated puzzle has exactly one solution. Each is also graded by a second solver that works one deduction at a time: Easy means plain deductions finish it, Medium means at least one "suppose she stood here" step is needed. The grading is a rough guide and has not been tuned against real players.
+
 ## License
 
 The code and puzzles in this repository are released under the [MIT License](LICENSE). Murdoku and its puzzles, artwork, and name belong to their creator and are not covered by this license.

@@ -193,6 +193,7 @@
   </div>
 </dialog>
 
+<script src="puzzles-generated.js"></script>
 <script>
 /*CORE-START*/
 // ---------- Puzzle data + rules engine (shared by the page and verify.js) ----------
@@ -213,7 +214,7 @@ const PUZZLES = [
   scenes: {
     S: { name: "The Saloon",        color: "#d9b38c", label: [1, 0, 3], short: "Saloon" },
     J: { name: "The Jail",          color: "#b9bcc6", label: [1, 3, 2], short: "Jail" },
-    M: { name: "Main Street",       color: "#e0cf9a", label: [2, 1, 3], short: "Main Street" },
+    M: { name: "Main Street", prep: "on", color: "#e0cf9a", label: [2, 1, 3], short: "Main Street" },
     G: { name: "The General Store", color: "#b5cf9f", label: [4, 0, 2], short: "General Store" },
     B: { name: "The Bank",          color: "#c9b3d9", label: [4, 3, 2], short: "Bank" }
   },
@@ -232,19 +233,19 @@ const PUZZLES = [
   ],
   lead: "rose",
   actors: [
-    { id: "wyatt", name: "Wyatt", color: "#8ec5f2",
+    { id: "wyatt", name: "Wyatt", pron: "He", color: "#8ec5f2",
       clue: "He was <b>sitting down</b> in the <b>Saloon</b>.",
       tests: [{ t: "sitting" }, { t: "inScene", scene: "S" }] },
-    { id: "cal",   name: "Cal",   color: "#b8e08a",
+    { id: "cal",   name: "Cal", pron: "He",   color: "#b8e08a",
       clue: "He was in the <b>Jail</b>, <b>further upstage</b> than Wyatt.",
       tests: [{ t: "inScene", scene: "J" }, { t: "upstageOf", of: "wyatt" }] },
-    { id: "belle", name: "Belle", color: "#f29e8e",
+    { id: "belle", name: "Belle", pron: "She", color: "#f29e8e",
       clue: "She was <b>beside the safe</b>.",
       tests: [{ t: "beside", kind: "safe" }] },
-    { id: "doc",   name: "Doc",   color: "#c9a6f2",
+    { id: "doc",   name: "Doc", pron: "He",   color: "#c9a6f2",
       clue: "He was <b>beside the horse</b>.",
       tests: [{ t: "beside", kind: "horse" }] },
-    { id: "rose",  name: "Rose",  color: "#f2c14e", role: "The Lead",
+    { id: "rose",  name: "Rose", pron: "She",  color: "#f2c14e", role: "The Lead",
       clue: "She was <b>alone with the scene-stealer</b>.",
       tests: [{ t: "sceneCount", n: 2 }] }
   ]
@@ -287,30 +288,32 @@ const PUZZLES = [
   ],
   lead: "stella",
   actors: [
-    { id: "ava",  name: "Ava",  color: "#f29e8e",
+    { id: "ava",  name: "Ava", pron: "She",  color: "#f29e8e",
       clue: "She was <b>sitting down</b>. She was <b>alone</b> in her scene.",
       tests: [{ t: "sitting" }, { t: "sceneCount", n: 1 }] },
-    { id: "ben",  name: "Ben",  color: "#8ec5f2",
+    { id: "ben",  name: "Ben", pron: "He",  color: "#8ec5f2",
       clue: "He was <b>beside a tree</b>.",
       tests: [{ t: "beside", kind: "tree" }] },
-    { id: "cleo", name: "Cleo", color: "#b8e08a",
+    { id: "cleo", name: "Cleo", pron: "She", color: "#b8e08a",
       clue: "She was <b>standing in the water</b>.",
       tests: [{ t: "on", kind: "water" }] },
-    { id: "dev",  name: "Dev",  color: "#f2d38e",
+    { id: "dev",  name: "Dev", pron: "He",  color: "#f2d38e",
       clue: "He was <b>beside the dragon</b>.",
       tests: [{ t: "beside", kind: "dragon" }] },
-    { id: "eli",  name: "Eli",  color: "#c9a6f2",
+    { id: "eli",  name: "Eli", pron: "He",  color: "#c9a6f2",
       clue: "He was exactly <b>one column stage left</b> of Dev, and <b>closer to the audience</b> than Dev.",
       tests: [{ t: "colOffset", of: "dev", d: 1 }, { t: "downstageOf", of: "dev" }] },
-    { id: "fay",  name: "Fay",  color: "#f2a6d0",
+    { id: "fay",  name: "Fay", pron: "She",  color: "#f2a6d0",
       clue: "She was exactly <b>one column stage right</b> of Stella.",
       tests: [{ t: "colOffset", of: "stella", d: -1 }] },
-    { id: "stella", name: "Stella", color: "#f2c14e", role: "The Lead",
+    { id: "stella", name: "Stella", pron: "She", color: "#f2c14e", role: "The Lead",
       clue: "She was <b>alone with the scene-stealer</b>.",
       tests: [{ t: "sceneCount", n: 2 }] }
   ]
 }
 ];
+// Puzzles made by generate.js live in puzzles-generated.js and are added here when that file is loaded.
+if (typeof EXTRA_PUZZLES !== "undefined") PUZZLES.push(...EXTRA_PUZZLES);
 let PUZZLE = PUZZLES[0];
 function usePuzzle(i) { PUZZLE = PUZZLES[i]; return PUZZLE; }
 

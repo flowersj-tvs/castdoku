@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Castdoku</title>
+<style>
+  :root {
+    --bg: #1d1a22; --panel: #2a2631; --ink: #f3eee6; --muted: #b3a9b8;
+    --line: #2b2030; --thin: rgba(43,32,48,.35); --gold: #f2c14e;
+    --curtain: #8e1f2f; --ok: #5fbf7a; --bad: #e2615a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.35 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+  a { color: var(--gold); }
+  .wrap { display: flex; flex-wrap: wrap; gap: 24px; padding: 20px; max-width: 1240px; margin: 0 auto; }
+  header { flex: 1 1 100%; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 28px; letter-spacing: 2px; }
+  h1 span { color: var(--gold); }
+  select { font: inherit; color: var(--ink); background: #3b3546; border: 1px solid #5a5368; border-radius: 8px; padding: 7px 10px; }
+  .left { flex: 1 1 340px; max-width: 430px; }
+  .right { flex: 1 1 520px; }
+  .hint { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+  .hint b { color: var(--ink); }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .card { background: var(--panel); border: 2px solid transparent; border-radius: 10px; padding: 10px;
+          cursor: pointer; user-select: none; transition: border-color .12s, opacity .12s; }
+  .card:hover { border-color: #55506a; }
+  .card.sel { border-color: var(--gold); }
+  .card.placed { opacity: .55; }
+  .card.bad { border-color: var(--bad); opacity: 1; }
+  .card .who { display: flex; align-items: center; gap: 8px; font-weight: 700; margin-bottom: 6px; }
+  .card .clue { font-size: 13.5px; color: #e4dcea; }
+  .card .clue b { color: #fff; }
+  .card .role { font-weight: 400; color: var(--gold); font-size: 12px; }
+  .tok { width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center;
+         justify-content: center; font-weight: 800; color: #1b1b1b; flex: none; border: 2px solid rgba(0,0,0,.45); }
+  .toolhead { margin: 14px 0 6px; font-size: 12px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; }
+  .tools { display: flex; gap: 8px; flex-wrap: wrap; }
+  button { font: inherit; color: var(--ink); background: #3b3546; border: 1px solid #5a5368; border-radius: 8px;
+           padding: 8px 12px; cursor: pointer; user-select: none; -webkit-user-select: none; }
+  button:hover { background: #494257; }
+  button:disabled { opacity: .4; cursor: default; }
+  button.primary { background: var(--curtain); border-color: #b5303f; font-weight: 700; }
+  button.sel { outline: 2px solid var(--gold); background: #524a61; }
+  button small { display: block; font-size: 10px; color: var(--muted); line-height: 1.1; }
+  #msg { margin-top: 12px; min-height: 44px; padding: 10px 12px; border-radius: 8px; background: var(--panel); }
+  #msg.ok { border-left: 4px solid var(--ok); } #msg.bad { border-left: 4px solid var(--bad); }
+  #accuse { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+
+  .stagebox { background: #120f15; border-radius: 12px; padding: 10px 10px 0; }
+  .toplabel, .botlabel { text-align: center; letter-spacing: 3px; font-size: 12px; color: var(--muted); padding: 4px; }
+  .botlabel { background: #0b090d; color: var(--gold); border-radius: 0 0 12px 12px; margin: 8px -10px 0; padding: 9px; }
+  .mid { display: flex; align-items: stretch; gap: 6px; }
+  .side { writing-mode: vertical-rl; text-align: center; letter-spacing: 3px; font-size: 12px; color: var(--muted); }
+  .side.l { transform: rotate(180deg); }
+  .grid { flex: 1; display: grid; border: 4px solid var(--line); aspect-ratio: 1 / 1; position: relative;
+          user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  .cell { position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer;
+          min-width: 0; min-height: 0; border-right: 1px solid var(--thin); border-bottom: 1px solid var(--thin); }
+  .cell.water { background-image: repeating-linear-gradient(135deg, rgba(40,90,160,.55) 0 8px, rgba(60,120,190,.55) 8px 16px); }
+  .cell.blocked { cursor: not-allowed;
+    background-image: repeating-linear-gradient(45deg, rgba(20,10,25,.2) 0 5px, transparent 5px 11px); }
+  .cell.br { border-right: 4px solid var(--line); } .cell.bb { border-bottom: 4px solid var(--line); }
+  .cell .prop { font-size: clamp(18px, 3.6vw, 36px); line-height: 1; filter: drop-shadow(0 2px 1px rgba(0,0,0,.35)); }
+  .cell .plabel { position: absolute; top: 2px; left: 0; right: 0; text-align: center; font-size: 9px;
+                  color: rgba(30,20,35,.8); font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
+  .cell .x { position: absolute; font-size: clamp(20px, 4.4vw, 42px); font-weight: 900; color: rgba(25,15,30,.85); pointer-events: none; }
+  .cell .x.auto { color: rgba(25,15,30,.38); }
+  .cell > .tok { position: absolute; width: 64%; height: auto; aspect-ratio: 1 / 1; font-size: clamp(14px, 2.8vw, 26px);
+               box-shadow: 0 3px 6px rgba(0,0,0,.5); z-index: 4; }
+  .cands { position: absolute; inset: 15px 4px 4px 4px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 2px; pointer-events: none; z-index: 2; }
+  .cands .tok { width: clamp(15px, 2vw, 24px); height: clamp(15px, 2vw, 24px); font-size: clamp(9.5px, 1.2vw, 14px); border-width: 1px; }
+  .scenelabel { position: absolute; transform: translateY(-115%); text-align: center; pointer-events: none; z-index: 3;
+                font-weight: 900; text-transform: uppercase; letter-spacing: 1px; white-space: nowrap; color: #fff;
+                font-size: clamp(9px, 1.35vw, 14px);
+                text-shadow: 0 0 3px #000, 0 0 3px #000, 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; }
+  .curtain { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center;
+             gap: 14px; background: rgba(18,10,20,.62); text-align: center; }
+  .curtain .big { font-size: clamp(30px, 6.5vw, 72px); font-weight: 900; letter-spacing: 3px; color: #f1e3c2; transform: rotate(-8deg);
+                  line-height: 1; text-shadow: 0 4px 0 rgba(0,0,0,.5); }
+  .curtain .row { display: flex; gap: 8px; }
+  .credit { flex: 1 1 100%; color: var(--muted); font-size: 12.5px; text-align: center; padding-bottom: 8px; }
+
+  dialog { background: #f6f3ee; color: #1f1b24; border: 0; border-top: 5px solid var(--gold); border-radius: 12px; padding: 0;
+           width: min(680px, 94vw); max-height: 88vh; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  dialog::backdrop { background: rgba(10,6,14,.65); }
+  .dhead { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; background: #ebe6de; position: sticky; top: 0; z-index: 2; }
+  .dhead h2 { margin: 0; font-size: 21px; }
+  .dbody { padding: 16px 20px 22px; }
+  dialog button { color: #1f1b24; background: #fff; border: 2px solid #1f1b24; font-weight: 700; }
+  dialog button:hover { background: #f0ead9; }
+  dialog button.on { background: #f3e6c4; border-color: #b8912a; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+  .tabs button { flex: 1; }
+  dialog h3 { margin: 16px 0 6px; font-size: 16px; }
+  dialog p, dialog li { font-size: 14.5px; line-height: 1.5; }
+  dialog ul { margin: 0; padding-left: 20px; }
+  .rulecards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .rulecard { background: #d5dae6; border: 2px solid #1f1b24; border-radius: 10px; padding: 12px; text-align: center; font-size: 14px; }
+  .mini { display: inline-grid; gap: 2px; background: #1f1b24; border: 3px solid #1f1b24; margin-top: 10px; }
+  .mini span { width: 24px; height: 24px; background: #e6ecf7; display: flex; align-items: center; justify-content: center; font-size: 14px; color: #6d7482; font-weight: 800; }
+  .mini .me::after { content: ""; width: 13px; height: 13px; border-radius: 50%; background: var(--gold); border: 2px solid #1f1b24; }
+  .mini .blk { background: #b9b2a6; } .mini .y { color: #2e8b4f; } .mini .n { color: #c0392b; }
+  dl { margin: 0; }
+  dt { font-weight: 800; margin-top: 12px; }
+  dd { margin: 2px 0 0; font-size: 14.5px; line-height: 1.45; }
+  .objs { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14.5px; }
+  .objs span { white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>CAST<span>DOKU</span></h1>
+    <select id="pick" aria-label="Choose a puzzle"></select>
+    <button id="howbtn">How to play</button>
+  </header>
+
+  <div class="left">
+    <p class="hint">Pick an actor, then on the stage: <b>click</b> to pencil in a maybe,
+      <b>double-click</b> or <b>press and hold</b> to place them.</p>
+    <div class="cards" id="cards"></div>
+    <div class="toolhead">Tools</div>
+    <div class="tools">
+      <button id="xbtn" title="Mark squares where nobody can be. Click or drag.">✕ Mark</button>
+      <button id="erasebtn" title="Click a square to clear it. Hold this button to clear the whole stage.">Eraser<small>hold to clear all</small></button>
+      <button id="undobtn" title="Undo your last move">Undo</button>
+      <button id="check" class="primary">Check blocking</button>
+    </div>
+    <div id="msg">Places, everyone.</div>
+  </div>
+
+  <div class="right">
+    <div class="stagebox">
+      <div class="toplabel">UPSTAGE (back wall)</div>
+      <div class="mid">
+        <div class="side l">STAGE RIGHT</div>
+        <div class="grid" id="grid"></div>
+        <div class="side">STAGE LEFT</div>
+      </div>
+      <div class="toplabel">DOWNSTAGE</div>
+      <div class="botlabel">A U D I E N C E</div>
+    </div>
+  </div>
+
+  <div class="credit">Castdoku is a theatre-education puzzle inspired by
+    <a href="https://murdoku.com/" target="_blank" rel="noopener">Murdoku</a> by Manuel Garand. It is not affiliated with Murdoku.</div>
+</div>
+
+<dialog id="help">
+  <div class="dhead"><h2>How to Play</h2><button id="helpclose" aria-label="Close">✕</button></div>
+  <div class="dbody">
+    <div class="tabs">
+      <button data-tab="play" class="on">How to Play</button>
+      <button data-tab="words">Stage Words</button>
+    </div>
+    <div id="tab-play">
+      <h3>Goal</h3>
+      <p>Place every actor on the stage. The Lead was alone in a scene with exactly one other actor: the
+        <b>scene-stealer</b>. Use the clues to work out who stood where, then name the scene-stealer.</p>
+      <h3>Rules</h3>
+      <div class="rulecards">
+        <div class="rulecard">One actor in every row and every column.<br>
+          <div class="mini" style="grid-template-columns:repeat(5,24px)">
+            <span></span><span></span><span>✕</span><span></span><span></span>
+            <span>✕</span><span>✕</span><span class="me"></span><span>✕</span><span>✕</span>
+            <span></span><span></span><span>✕</span><span></span><span></span></div></div>
+        <div class="rulecard">Actors can only stand or sit on usable squares, not on scenery that is in the way (hatched squares).<br>
+          <div class="mini" style="grid-template-columns:repeat(3,24px)">
+            <span class="blk"></span><span></span><span></span>
+            <span></span><span class="me"></span><span class="blk"></span>
+            <span></span><span></span><span class="blk"></span></div></div>
+      </div>
+      <h3>Controls</h3>
+      <ul>
+        <li><b>Click an actor card</b> to pick them up.</li>
+        <li><b>Click a square</b> to add or remove a pencil mark (small letter) for that actor.</li>
+        <li><b>Double-click, or press and hold, a square</b> to place the actor there (big letter). The rest of that row and column is crossed out for you.</li>
+        <li><b>Double-click a placed actor</b> to pick them back up.</li>
+        <li><b>Drag</b> with the mouse to paint pencil marks or ✕ marks across several squares.</li>
+      </ul>
+      <h3>Tools</h3>
+      <ul>
+        <li><b>✕ Mark</b>: mark squares where nobody can be. Click it again to put it away.</li>
+        <li><b>Eraser</b>: click a square to clear it. Hold the Eraser button to clear the whole stage.</li>
+        <li><b>Undo</b>: take back your last move (Ctrl+Z or ⌘Z also works).</li>
+        <li><b>Check blocking</b>: when everyone is placed, see whether every clue is satisfied.</li>
+      </ul>
+    </div>
+    <div id="tab-words" hidden></div>
+  </div>
+</dialog>
+
+<script>
+/*CORE-START*/
+// ---------- Puzzle data + rules engine (shared by the page and verify.js) ----------
+// Coordinates: [row, col]. Row 0 = upstage (back wall), last row = downstage (audience).
+// Col 0 = stage right (house left / screen left), last col = stage left.
+// Each clue is prose for the player plus structured tests for the engine. Keep the two in step.
+const PUZZLES = [
+{
+  id: "high-noon", title: "High Noon", genre: "Western", level: "Easy",
+  size: 5,
+  sceneMap: [
+    "SSSJJ",
+    "SSSJJ",
+    "MMMMM",
+    "GGMBB",
+    "GGMBB"
+  ],
+  scenes: {
+    S: { name: "The Saloon",        color: "#d9b38c", label: [1, 0, 3], short: "Saloon" },
+    J: { name: "The Jail",          color: "#b9bcc6", label: [1, 3, 2], short: "Jail" },
+    M: { name: "Main Street",       color: "#e0cf9a", label: [2, 1, 3], short: "Main Street" },
+    G: { name: "The General Store", color: "#b5cf9f", label: [4, 0, 2], short: "General Store" },
+    B: { name: "The Bank",          color: "#c9b3d9", label: [4, 3, 2], short: "Bank" }
+  },
+  objects: [
+    { kind: "piano",   label: "Piano",      icon: "🎹", occupiable: false, cells: [[0,0]] },
+    { kind: "cards",   label: "Card table", icon: "🃏", occupiable: false, cells: [[0,2]] },
+    { kind: "stool",   label: "Stool",      icon: "🪑", sit: true, occupiable: true, cells: [[1,1]] },
+    { kind: "bars",    label: "Cell bars",  icon: "⛓️", occupiable: false, cells: [[0,4]] },
+    { kind: "cot",     label: "Cot",        icon: "🛏️", sit: true, occupiable: true, cells: [[1,4]] },
+    { kind: "horse",   label: "Horse",      icon: "🐎", occupiable: false, cells: [[2,1]] },
+    { kind: "barrel",  label: "Barrel",     icon: "🛢️", occupiable: false, cells: [[2,3]] },
+    { kind: "cactus",  label: "Cactus",     icon: "🌵", occupiable: false, cells: [[4,2]] },
+    { kind: "crate",   label: "Crate",      icon: "📦", occupiable: false, cells: [[3,0]] },
+    { kind: "rocker",  label: "Rocker",     icon: "💺", sit: true, occupiable: true, cells: [[4,1]] },
+    { kind: "safe",    label: "Safe",       icon: "🔐", occupiable: false, cells: [[3,4]] }
+  ],
+  lead: "rose",
+  actors: [
+    { id: "wyatt", name: "Wyatt", color: "#8ec5f2",
+      clue: "He was <b>sitting down</b> in the <b>Saloon</b>.",
+      tests: [{ t: "sitting" }, { t: "inScene", scene: "S" }] },
+    { id: "cal",   name: "Cal",   color: "#b8e08a",
+      clue: "He was in the <b>Jail</b>, <b>further upstage</b> than Wyatt.",
+      tests: [{ t: "inScene", scene: "J" }, { t: "upstageOf", of: "wyatt" }] },
+    { id: "belle", name: "Belle", color: "#f29e8e",
+      clue: "She was <b>beside the safe</b>.",
+      tests: [{ t: "beside", kind: "safe" }] },
+    { id: "doc",   name: "Doc",   color: "#c9a6f2",
+      clue: "He was <b>beside the horse</b>.",
+      tests: [{ t: "beside", kind: "horse" }] },
+    { id: "rose",  name: "Rose",  color: "#f2c14e", role: "The Lead",
+      clue: "She was <b>alone with the scene-stealer</b>.",
+      tests: [{ t: "sceneCount", n: 2 }] }
+  ]
+},
+{
+  id: "once-upon-a-stage", title: "Once Upon a Stage", genre: "Fairy tale", level: "Medium",
+  size: 7,
+  // One letter per square: which scene's set that square belongs to.
+  sceneMap: [
+    "CCCCLLL",
+    "CCCCLLL",
+    "FFCCLLL",
+    "FFFDDDD",
+    "FFFDDDD",
+    "GGGGGDD",
+    "GGGGGDD"
+  ],
+  scenes: {
+    C: { name: "The Castle",           color: "#c9b3d9", label: [2, 2, 2], short: "Castle" },
+    L: { name: "The Library",          color: "#d9c39a", label: [2, 4, 2], short: "Library" },
+    F: { name: "The Forest",           color: "#a9c99a", label: [3, 0, 2], short: "Forest" },
+    D: { name: "The Dragon's Fortress", color: "#c9a09a", label: [4, 3, 2], short: "Dragon's Fortress" },
+    G: { name: "The Mermaid's Grotto", color: "#9ac3d6", label: [5, 2, 2], short: "Mermaid's Grotto" }
+  },
+  objects: [
+    { kind: "throne",    label: "Throne",    icon: "👑", sit: true,  occupiable: true,  cells: [[0,1]] },
+    { kind: "armor",     label: "Armor",     icon: "🛡️", occupiable: false, cells: [[0,3]] },
+    { kind: "table",     label: "Table",     icon: "🍗", occupiable: false, cells: [[1,2]] },
+    { kind: "bookshelf", label: "Bookshelf", icon: "📚", occupiable: false, cells: [[0,5],[0,6]] },
+    { kind: "sofa",      label: "Sofa",      icon: "🛋️", sit: true,  occupiable: true,  cells: [[1,4],[1,5]] },
+    { kind: "desk",      label: "Desk",      icon: "🕯️", occupiable: false, cells: [[2,6]] },
+    { kind: "tree",      label: "Tree",      icon: "🌲", occupiable: false, cells: [[2,0],[4,1]] },
+    { kind: "stump",     label: "Stump",     icon: "🪵", sit: true,  occupiable: true,  cells: [[3,2]] },
+    { kind: "dragon",    label: "Dragon",    icon: "🐉", occupiable: false, cells: [[3,5]] },
+    { kind: "gold",      label: "Gold",      icon: "💰", occupiable: false, cells: [[5,6]] },
+    { kind: "water",     label: "",          icon: "",   occupiable: true,  cells: [[5,1],[5,2],[6,1],[6,2]] },
+    { kind: "coral",     label: "Coral",     icon: "🪸", occupiable: false, cells: [[5,4]] },
+    { kind: "shell",     label: "Shell",     icon: "🐚", sit: true,  occupiable: true,  cells: [[6,3]] },
+    { kind: "chest",     label: "Chest",     icon: "🧰", occupiable: false, cells: [[6,0]] }
+  ],
+  lead: "stella",
+  actors: [
+    { id: "ava",  name: "Ava",  color: "#f29e8e",
+      clue: "She was <b>sitting down</b>. She was <b>alone</b> in her scene.",
+      tests: [{ t: "sitting" }, { t: "sceneCount", n: 1 }] },
+    { id: "ben",  name: "Ben",  color: "#8ec5f2",
+      clue: "He was <b>beside a tree</b>.",
+      tests: [{ t: "beside", kind: "tree" }] },
+    { id: "cleo", name: "Cleo", color: "#b8e08a",
+      clue: "She was <b>standing in the water</b>.",
+      tests: [{ t: "on", kind: "water" }] },
+    { id: "dev",  name: "Dev",  color: "#f2d38e",
+      clue: "He was <b>beside the dragon</b>.",
+      tests: [{ t: "beside", kind: "dragon" }] },
+    { id: "eli",  name: "Eli",  color: "#c9a6f2",
+      clue: "He was exactly <b>one column stage left</b> of Dev, and <b>closer to the audience</b> than Dev.",
+      tests: [{ t: "colOffset", of: "dev", d: 1 }, { t: "downstageOf", of: "dev" }] },
+    { id: "fay",  name: "Fay",  color: "#f2a6d0",
+      clue: "She was exactly <b>one column stage right</b> of Stella.",
+      tests: [{ t: "colOffset", of: "stella", d: -1 }] },
+    { id: "stella", name: "Stella", color: "#f2c14e", role: "The Lead",
+      clue: "She was <b>alone with the scene-stealer</b>.",
+      tests: [{ t: "sceneCount", n: 2 }] }
+  ]
+}
+];
+let PUZZLE = PUZZLES[0];
+function usePuzzle(i) { PUZZLE = PUZZLES[i]; return PUZZLE; }
+
+function sceneOf(r, c) { return PUZZLE.sceneMap[r][c]; }
+function objectAt(r, c) {
+  for (const o of PUZZLE.objects) for (const [or, oc] of o.cells) if (or === r && oc === c) return o;
+  return null;
+}
+function isBlocked(r, c) { const o = objectAt(r, c); return !!o && !o.occupiable; }
+// Orthogonal neighbours that belong to the same scene (a scene's set is its own space).
+function neighbors(r, c) {
+  return [[r-1,c],[r+1,c],[r,c-1],[r,c+1]].filter(([a,b]) =>
+    a >= 0 && b >= 0 && a < PUZZLE.size && b < PUZZLE.size && sceneOf(a, b) === sceneOf(r, c));
+}
+// placement: { actorId: [r, c] }. Returns true/false for one test on one actor.
+function evalTest(test, id, placement) {
+  const me = placement[id]; if (!me) return false;
+  const [r, c] = me, other = test.of ? placement[test.of] : null;
+  switch (test.t) {
+    case "sitting":     { const o = objectAt(r, c); return !!o && !!o.sit; }
+    case "on":          { const o = objectAt(r, c); return !!o && o.kind === test.kind; }
+    case "beside":      return neighbors(r, c).some(([a, b]) => { const o = objectAt(a, b); return !!o && o.kind === test.kind; });
+    case "inScene":     return sceneOf(r, c) === test.scene;
+    case "colOffset":   return !!other && c === other[1] + test.d;
+    case "upstageOf":   return !!other && r < other[0];
+    case "downstageOf": return !!other && r > other[0];
+    case "sameScene":   return !!other && sceneOf(r, c) === sceneOf(other[0], other[1]);
+    case "sceneCount":  return Object.values(placement).filter(p => sceneOf(p[0], p[1]) === sceneOf(r, c)).length === test.n;
+    default: throw new Error("unknown test " + test.t);
+  }
+}
+// Returns { ok, badActors: [ids], gridError: string|null }
+function checkAll(placement) {
+  const ids = PUZZLE.actors.map(a => a.id), rows = new Set(), cols = new Set();
+  let gridError = null;
+  for (const id of ids) {
+    const p = placement[id];
+    if (!p) { gridError = "Not everyone is on stage yet."; break; }
+    if (isBlocked(p[0], p[1])) gridError = "Somebody is standing on the scenery.";
+    if (rows.has(p[0]) || cols.has(p[1])) gridError = "Two actors share a row or a column.";
+    rows.add(p[0]); cols.add(p[1]);
+  }
+  const badActors = Object.keys(placement).length < ids.length ? [] :
+    PUZZLE.actors.filter(a => !a.tests.every(t => evalTest(t, a.id, placement))).map(a => a.id);
+  return { ok: !gridError && badActors.length === 0, badActors, gridError };
+}
+function sceneStealer(placement) {
+  const L = placement[PUZZLE.lead];
+  const found = PUZZLE.actors.filter(a => a.id !== PUZZLE.lead && placement[a.id] &&
+    sceneOf(...placement[a.id]) === sceneOf(...L));
+  return found.length === 1 ? found[0].id : null;
+}
+// Brute force every legal one-per-row-and-column placement; return the ones that satisfy all clues.
+function solveAll() {
+  const ids = PUZZLE.actors.map(a => a.id), n = PUZZLE.size, out = [];
+  // Clues about one actor and the set alone can be tested the moment that actor is placed.
+  const SOLO = ["sitting", "on", "beside", "inScene"];
+  const soloOk = (a, r, c) => a.tests.filter(t => SOLO.includes(t.t)).every(t => evalTest(t, a.id, { [a.id]: [r, c] }));
+  (function rec(row, usedCols, usedIds, placement) {
+    if (row === n) { if (checkAll(placement).ok) out.push(JSON.parse(JSON.stringify(placement))); return; }
+    for (let c = 0; c < n; c++) {
+      if (usedCols.has(c) || isBlocked(row, c)) continue;
+      for (const a of PUZZLE.actors) {
+        const id = a.id;
+        if (usedIds.has(id) || !soloOk(a, row, c)) continue;
+        placement[id] = [row, c]; usedCols.add(c); usedIds.add(id);
+        rec(row + 1, usedCols, usedIds, placement);
+        delete placement[id]; usedCols.delete(c); usedIds.delete(id);
+      }
+    }
+  })(0, new Set(), new Set(), {});
+  return out;
+}
+if (typeof module !== "undefined") module.exports = { PUZZLES, usePuzzle, sceneOf, isBlocked, evalTest, checkAll, sceneStealer, solveAll };
+/*CORE-END*/
+
+// ---------- Page ----------
+// placement: actor -> [r,c].  marks: squares the player crossed out.  cands: "r,c" -> Set of pencilled actor ids.
+// tool: null, "x", "erase", or an actor id.
+const state = { placement: {}, marks: new Set(), cands: {}, tool: null, solved: false };
+let N = PUZZLE.size, puzzleIndex = 0, undoStack = [];
+const $ = s => document.querySelector(s);
+const actorById = id => PUZZLE.actors.find(a => a.id === id);
+const isActor = t => !!t && t !== "x" && t !== "erase";
+const occupant = (r, c) => Object.keys(state.placement).find(id => state.placement[id][0] === r && state.placement[id][1] === c);
+function tokenHtml(a) { return `<span class="tok" style="background:${a.color}">${a.name[0]}</span>`; }
+function say(html, cls) { const m = $("#msg"); m.className = cls || ""; m.innerHTML = html; }
+
+// ----- undo: every change is recorded as a snapshot of the board before it -----
+function snapshot() {
+  const c = {};
+  for (const k of Object.keys(state.cands).sort()) if (state.cands[k].size) c[k] = [...state.cands[k]].sort();
+  const p = {}; for (const k of Object.keys(state.placement).sort()) p[k] = state.placement[k];
+  return JSON.stringify({ p, m: [...state.marks].sort(), c });
+}
+function restore(s) {
+  const o = JSON.parse(s);
+  state.placement = o.p; state.marks = new Set(o.m);
+  state.cands = {}; for (const k in o.c) state.cands[k] = new Set(o.c[k]);
+}
+// Run a change; if the board is different afterwards, remember how it was. Returns whether anything changed.
+function act(fn) {
+  const before = snapshot(); fn();
+  const changed = snapshot() !== before;
+  if (changed) { undoStack.push(before); if (undoStack.length > 300) undoStack.shift(); }
+  render();
+  return changed;
+}
+
+// ----- drawing -----
+function renderCards(bad = []) {
+  $("#cards").innerHTML = PUZZLE.actors.map(a => `
+    <div class="card ${state.tool === a.id ? "sel" : ""} ${state.placement[a.id] ? "placed" : ""} ${bad.includes(a.id) ? "bad" : ""}" data-id="${a.id}">
+      <div class="who">${tokenHtml(a)} ${a.name} ${a.role ? `<span class="role">${a.role}</span>` : ""}</div>
+      <div class="clue">${a.clue}</div>
+    </div>`).join("");
+  $("#xbtn").classList.toggle("sel", state.tool === "x");
+  $("#erasebtn").classList.toggle("sel", state.tool === "erase");
+  $("#undobtn").disabled = !undoStack.length || state.solved;
+}
+function renderGrid() {
+  const usedRows = new Set(), usedCols = new Set();
+  for (const p of Object.values(state.placement)) { usedRows.add(p[0]); usedCols.add(p[1]); }
+  let html = "";
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const o = objectAt(r, c), cls = ["cell"], key = r + "," + c, who = occupant(r, c);
+    if (o && o.kind === "water") cls.push("water");
+    if (isBlocked(r, c)) cls.push("blocked");
+    if (c < N - 1 && sceneOf(r, c) !== sceneOf(r, c + 1)) cls.push("br");
+    if (r < N - 1 && sceneOf(r, c) !== sceneOf(r + 1, c)) cls.push("bb");
+    const auto = !who && !isBlocked(r, c) && (usedRows.has(r) || usedCols.has(c));
+    const cands = [...(state.cands[key] || [])];
+    html += `<div class="${cls.join(" ")}" data-r="${r}" data-c="${c}" style="background-color:${PUZZLE.scenes[sceneOf(r, c)].color}"` +
+      (o && o.label ? ` title="${o.label}"` : "") + `>` +
+      (o && o.icon ? `<span class="prop">${o.icon}</span><span class="plabel">${o.label}</span>` : "") +
+      (who ? tokenHtml(actorById(who)) :
+        (state.marks.has(key) ? `<span class="x">✕</span>` : auto ? `<span class="x auto">✕</span>` : "") +
+        (cands.length && !auto ? `<span class="cands">${PUZZLE.actors.filter(a => cands.includes(a.id)).map(tokenHtml).join("")}</span>` : "")) +
+      `</div>`;
+  }
+  for (const s of Object.values(PUZZLE.scenes)) {
+    const [lr, lc, span] = s.label;
+    html += `<div class="scenelabel" style="left:${lc / N * 100}%; width:${span / N * 100}%; top:${(lr + 1) / N * 100}%">${s.short}</div>`;
+  }
+  if (state.solved) {
+    const next = puzzleIndex + 1 < PUZZLES.length;
+    html += `<div class="curtain"><div class="big">CURTAIN<br>CALL</div><div class="row">` +
+      (next ? `<button class="primary" data-go="next">Next puzzle</button>` : "") + `<button data-go="again">Play again</button></div></div>`;
+  }
+  const g = $("#grid");
+  g.style.gridTemplateColumns = g.style.gridTemplateRows = `repeat(${N}, 1fr)`;
+  g.innerHTML = html;
+}
+function render(bad) { renderCards(bad); renderGrid(); }
+// The Stage Words tab lists scenery straight from the puzzle data, so it can never disagree with the board.
+function renderWords() {
+  const seen = new Set(), use = [], block = [];
+  for (const o of PUZZLE.objects) {
+    if (seen.has(o.kind)) continue; seen.add(o.kind);
+    const name = o.label || o.kind[0].toUpperCase() + o.kind.slice(1);
+    (o.occupiable ? use : block).push(`<span>${o.icon || "🌊"} ${name}${o.sit ? " (sit)" : ""}</span>`);
+  }
+  $("#tab-words").innerHTML = `<dl>
+    <dt>scene</dt><dd>One coloured block of the stage with a heavy border, such as ${Object.values(PUZZLE.scenes).slice(0, 2).map(s => s.name).join(" or ")}.</dd>
+    <dt>stage left / stage right</dt><dd>The actor's left and right while facing the audience. Stage left is on <b>your right</b> as you look at the screen.
+      "One column stage left of" another actor means the very next column, in any row.</dd>
+    <dt>upstage / downstage</dt><dd>Upstage is toward the back wall (the top). Downstage is toward the audience (the bottom).
+      "Further upstage" and "closer to the audience" compare rows only. The column can be anything.</dd>
+    <dt>beside</dt><dd>Sharing a side, never just a corner, <b>and in the same scene</b>. Scenery across a scene border does not count.<br>
+      <div class="mini" style="grid-template-columns:repeat(3,24px)"><span class="n">✕</span><span class="y">✓</span><span class="n">✕</span><span class="y">✓</span><span class="me"></span><span class="y">✓</span><span class="n">✕</span><span class="y">✓</span><span class="n">✕</span></div></dd>
+    <dt>alone</dt><dd>Nobody else is in that scene, not even the Lead.</dd>
+    <dt>alone with</dt><dd>Only those two actors are in the scene.</dd>
+    <dt>sitting down</dt><dd>On any square marked (sit) below.</dd>
+    </dl>
+    <h3>In this puzzle, actors can use</h3><div class="objs">${use.join("")}</div>
+    <h3>In the way (hatched squares)</h3><div class="objs">${block.join("")}</div>`;
+}
+
+// ----- moves -----
+function setX(r, c, on) {
+  const key = r + "," + c;
+  if (isBlocked(r, c) || occupant(r, c)) return;
+  if (on) { state.marks.add(key); delete state.cands[key]; } else state.marks.delete(key);
+}
+function setPencil(id, r, c, on) {
+  const key = r + "," + c;
+  if (isBlocked(r, c) || occupant(r, c) || state.placement[id]) return;
+  const set = state.cands[key] || (state.cands[key] = new Set());
+  if (on) { set.add(id); state.marks.delete(key); } else set.delete(id);
+}
+function eraseCell(r, c) {
+  const key = r + "," + c, who = occupant(r, c);
+  if (who) delete state.placement[who];
+  state.marks.delete(key); delete state.cands[key];
+}
+const hasX = (r, c) => state.marks.has(r + "," + c);
+const hasPencil = (id, r, c) => !!state.cands[r + "," + c] && state.cands[r + "," + c].has(id);
+// Single press: what it does depends on the tool in hand.
+function press(r, c) {
+  if (state.solved || isBlocked(r, c)) return;
+  const t = state.tool;
+  if (t === "erase") eraseCell(r, c);
+  else if (isActor(t)) setPencil(t, r, c, !hasPencil(t, r, c));
+  else setX(r, c, !hasX(r, c));
+}
+// Double press / long press: place the picked actor here, or pick up whoever is standing here.
+function commit(r, c) {
+  if (state.solved || isBlocked(r, c)) return;
+  const key = r + "," + c, who = occupant(r, c), t = state.tool;
+  if (who) { delete state.placement[who]; state.tool = who; return; }
+  if (!isActor(t)) return;
+  state.placement[t] = [r, c];
+  for (const k of Object.keys(state.cands)) state.cands[k].delete(t);   // drop this actor's maybes everywhere
+  delete state.cands[key]; state.marks.delete(key);
+  state.tool = null;
+}
+// Drag: paint the tool across squares. The first square decides whether the drag adds or removes.
+function paint(r, c, add) {
+  const t = state.tool;
+  if (t === "erase") eraseCell(r, c);
+  else if (isActor(t)) setPencil(t, r, c, add);
+  else setX(r, c, add);
+}
+
+// ----- input -----
+$("#cards").addEventListener("click", e => {
+  const card = e.target.closest(".card"); if (!card || state.solved) return;
+  state.tool = state.tool === card.dataset.id ? null : card.dataset.id; render();
+});
+$("#xbtn").addEventListener("click", () => { if (state.solved) return; state.tool = state.tool === "x" ? null : "x"; render(); });
+$("#undobtn").addEventListener("click", undo);
+function undo() { if (state.solved || !undoStack.length) return; restore(undoStack.pop()); say("Places, everyone."); render(); }
+document.addEventListener("keydown", e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !$("#help").open) { e.preventDefault(); undo(); } });
+// Eraser: a click picks the tool up, holding the button clears the whole stage.
+let eraseTimer = null, eraseHeld = false;
+$("#erasebtn").addEventListener("pointerdown", () => {
+  eraseHeld = false; clearTimeout(eraseTimer);
+  eraseTimer = setTimeout(() => {
+    eraseHeld = true; if (state.solved) return;
+    act(() => { state.placement = {}; state.marks = new Set(); state.cands = {}; });
+    say("The stage is clear. Undo brings it back.");
+  }, 700);
+});
+for (const ev of ["pointerup", "pointerleave", "pointercancel"]) $("#erasebtn").addEventListener(ev, () => clearTimeout(eraseTimer));
+$("#erasebtn").addEventListener("click", () => {
+  if (eraseHeld) { eraseHeld = false; return; }
+  if (state.solved) return;
+  state.tool = state.tool === "erase" ? null : "erase"; render();
+});
+
+// The grid is redrawn on every press, so find the square from the pointer position, not the event target.
+function cellAt(e) {
+  const el = document.elementFromPoint(e.clientX, e.clientY), cell = el && el.closest(".cell");
+  return cell ? [+cell.dataset.r, +cell.dataset.c] : null;
+}
+const grid = $("#grid");
+let holdTimer = null, swallowClick = false, drag = null;
+grid.addEventListener("pointerdown", e => {
+  swallowClick = false; clearTimeout(holdTimer); drag = null;
+  if (e.target.closest(".curtain")) return;
+  const at = cellAt(e); if (!at || state.solved) return;
+  drag = { start: at, last: at.join(","), painting: false, before: null, add: true };
+  if (isActor(state.tool) || occupant(at[0], at[1]))
+    holdTimer = setTimeout(() => { swallowClick = true; drag = null; act(() => commit(at[0], at[1])); }, 500);
+});
+grid.addEventListener("pointermove", e => {
+  if (!drag || !(e.buttons & 1)) return;
+  const at = cellAt(e); if (!at) return;
+  const key = at.join(","); if (key === drag.last) return;
+  clearTimeout(holdTimer);
+  if (!drag.painting) {
+    const [sr, sc] = drag.start, t = state.tool;
+    drag.painting = true; drag.before = snapshot(); swallowClick = true;
+    drag.add = isActor(t) ? !hasPencil(t, sr, sc) : !hasX(sr, sc);
+    paint(sr, sc, drag.add);
+  }
+  drag.last = key; paint(at[0], at[1], drag.add); render();
+});
+function endDrag() {
+  clearTimeout(holdTimer);
+  if (drag && drag.painting && snapshot() !== drag.before) { undoStack.push(drag.before); render(); }
+  drag = null;
+}
+window.addEventListener("pointerup", endDrag);
+window.addEventListener("pointercancel", endDrag);
+// A double press is detected by hand: the grid is redrawn after the first press, and browsers
+// do not fire dblclick when the element under the pointer was replaced between the two clicks.
+let lastPress = { key: null, time: 0, changed: false };
+grid.addEventListener("click", e => {
+  const go = e.target.closest("[data-go]");
+  if (go) { loadPuzzle(go.dataset.go === "next" ? puzzleIndex + 1 : puzzleIndex); return; }
+  if (swallowClick) { swallowClick = false; return; }
+  const at = cellAt(e); if (!at || state.solved) return;
+  const key = at.join(","), now = Date.now();
+  const isDouble = lastPress.key === key && now - lastPress.time < 400;
+  if (isDouble && (isActor(state.tool) || occupant(at[0], at[1]))) {
+    if (lastPress.changed) restore(undoStack.pop());      // the first press of the pair was not a move of its own
+    lastPress = { key: null, time: 0, changed: false };
+    act(() => commit(at[0], at[1]));
+  } else {
+    const changed = act(() => press(at[0], at[1]));
+    lastPress = { key, time: now, changed };
+  }
+});
+grid.addEventListener("contextmenu", e => e.preventDefault());
+
+$("#check").addEventListener("click", () => {
+  if (state.solved) return;
+  const res = checkAll(state.placement);
+  if (res.gridError) { say(res.gridError, "bad"); render(res.badActors); return; }
+  if (!res.ok) {
+    say(`${res.badActors.length} actor${res.badActors.length > 1 ? "s aren't" : " isn't"} where the clue says. Outlined in red.`, "bad");
+    render(res.badActors); return;
+  }
+  say(`Everyone hit their mark! Now: <b>who is the scene-stealer?</b><div id="accuse">` +
+    PUZZLE.actors.filter(a => a.id !== PUZZLE.lead).map(a => `<button data-acc="${a.id}">${a.name}</button>`).join("") + `</div>`, "ok");
+  render();
+});
+$("#msg").addEventListener("click", e => {
+  const b = e.target.closest("[data-acc]"); if (!b) return;
+  if (!checkAll(state.placement).ok) { say("The blocking changed. Check it again.", "bad"); return; }
+  const guess = b.dataset.acc, real = sceneStealer(state.placement);
+  if (guess === real) { state.solved = true; state.tool = null; say(`🎭 <b>${actorById(real).name}</b> stole the scene. Curtain call!`, "ok"); render(); }
+  else { b.disabled = true; }
+});
+
+// ----- help popup -----
+const help = $("#help");
+$("#howbtn").addEventListener("click", () => help.showModal());
+$("#helpclose").addEventListener("click", () => help.close());
+help.addEventListener("click", e => { if (e.target === help) help.close(); });
+help.querySelector(".tabs").addEventListener("click", e => {
+  const b = e.target.closest("[data-tab]"); if (!b) return;
+  for (const t of help.querySelectorAll("[data-tab]")) t.classList.toggle("on", t === b);
+  $("#tab-play").hidden = b.dataset.tab !== "play"; $("#tab-words").hidden = b.dataset.tab !== "words";
+});
+
+// ----- puzzles -----
+function loadPuzzle(i) {
+  puzzleIndex = i; usePuzzle(i); N = PUZZLE.size;
+  state.placement = {}; state.marks = new Set(); state.cands = {}; state.tool = null; state.solved = false;
+  undoStack = []; lastPress = { key: null, time: 0, changed: false };
+  $("#pick").value = String(i);
+  document.title = "Castdoku: " + PUZZLE.title;
+  history.replaceState(null, "", "#" + PUZZLE.id);
+  say("Places, everyone."); render(); renderWords();
+}
+$("#pick").innerHTML = PUZZLES.map((p, i) => `<option value="${i}">${i + 1}. ${p.title} (${p.genre}, ${p.level}, ${p.size}×${p.size})</option>`).join("");
+$("#pick").addEventListener("change", e => loadPuzzle(+e.target.value));
+loadPuzzle(Math.max(0, PUZZLES.findIndex(p => "#" + p.id === location.hash)));
+</script>
+</body>
+</html>
